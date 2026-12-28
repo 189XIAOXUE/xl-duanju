@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.0.2",
     [string]$Root = "C:\Users\Administrator\WorkBuddy\2026-12-27-13-03-30\xl-duanju"
 )
 

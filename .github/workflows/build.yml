@@ -96,7 +96,7 @@ jobs:
       - name: Package distribution zip and manifest
         shell: pwsh
         run: |
-          $version = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $Matches[1] } else { '1.0.1' }
+          $version = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $Matches[1] } else { '1.0.2' }
           $name = "XL" + [char]0x77ED + [char]0x5267
           $dist = "dist"
           New-Item -ItemType Directory -Force -Path $dist | Out-Null

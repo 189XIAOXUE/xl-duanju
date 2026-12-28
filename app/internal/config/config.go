@@ -8,9 +8,9 @@ import (
 )
 
 const AppName = "XL短剧"
-const AppVersion = "1.0.1"
+const AppVersion = "1.0.2"
 const DefaultRepo = "https://github.com/189XIAOXUE/xl-duanju"
-const DefaultUpdateSource = DefaultRepo + "/raw/main/updates/latest.json"
+const DefaultUpdateSource = "https://raw.githubusercontent.com/189XIAOXUE/xl-duanju/main/updates/latest.json"
 
 // Settings holds user-facing configuration persisted under the independent XL短剧 data dir.
 type Settings struct {

@@ -34,12 +34,12 @@ updates/latest.json     自有更新清单
 
 前置条件：Windows 10/11、Go 1.25+、Node.js 20+、Wails v2.10.2、ffmpeg（含 `libx264` 与 `h264_nvenc`）。
 
-1. 放置 `ffmpeg.exe` 到 `app/resources/ffmpeg.exe`（可从 [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) 下载 full build）。
+1. 放置 `ffmpeg.exe` 到 `app/resources/ffmpeg.exe`（可从 [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) 下载 essentials build，需含 `libx264` 与 `h264_nvenc`）。
 2. 安装前端依赖：`cd app/frontend && npm ci`
 3. 构建：`cd app && wails build -platform windows/amd64 -o XL短剧.exe`
-4. 打包：`powershell -ExecutionPolicy Bypass -File scripts/pack.ps1 -Version 1.0.1`
+4. 打包：`powershell -ExecutionPolicy Bypass -File scripts/pack.ps1 -Version 1.0.2`
 
-产物：`dist/XL短剧-v1.0.1-windows-amd64.zip`，包含 `XL短剧.exe`、`ffmpeg.exe`、WebView2 安装器与说明文件。
+产物：`dist/XL-Duanju-v1.0.2-windows-amd64.zip`，包含 `XL短剧.exe`、`ffmpeg.exe`、WebView2 安装器与说明文件。
 
 ## 运行
 
@@ -47,6 +47,6 @@ updates/latest.json     自有更新清单
 
 ## 版本与更新
 
-- 当前版本：`1.0.1`
+- 当前版本：`1.0.2`
 - 更新清单：`updates/latest.json`
 - Release：`https://github.com/189XIAOXUE/xl-duanju/releases`
