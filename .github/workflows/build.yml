@@ -22,21 +22,43 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: npm
           cache-dependency-path: app/frontend/package-lock.json
 
       - name: Install Wails CLI
         run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.2
 
-      - name: Fetch ffmpeg (full build)
+      - name: Fetch ffmpeg (libx264 + h264_nvenc)
         shell: pwsh
         run: |
           $zip = Join-Path $env:RUNNER_TEMP "ffmpeg.zip"
-          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-full.zip" -OutFile $zip
-          Expand-Archive -Path $zip -DestinationPath $env:RUNNER_TEMP -Force
-          $exe = Get-ChildItem -Path $env:RUNNER_TEMP -Filter "ffmpeg.exe" -Recurse | Select-Object -First 1
-          Copy-Item -Force $exe.FullName "app/resources/ffmpeg.exe"
+          $sources = @(
+            "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
+            "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
+          )
+          $i = 0
+          foreach ($u in $sources) {
+            $i++
+            $extract = Join-Path $env:RUNNER_TEMP ("ffmpeg_src_" + $i)
+            try {
+              if (Test-Path $zip) { Remove-Item -Force $zip }
+              if (Test-Path $extract) { Remove-Item -Recurse -Force $extract }
+              Invoke-WebRequest -Uri $u -OutFile $zip -ErrorAction Stop
+              Expand-Archive -Path $zip -DestinationPath $extract -Force
+              $exe = Get-ChildItem -Path $extract -Filter "ffmpeg.exe" -Recurse | Select-Object -First 1
+              Copy-Item -Force $exe.FullName "app/resources/ffmpeg.exe"
+              $enc = & "app/resources/ffmpeg.exe" -hide_banner -encoders 2>&1
+              if ($enc -match "libx264" -and $enc -match "h264_nvenc") {
+                Write-Output "FFMPEG READY: $u"
+                break
+              }
+              Write-Output "FFMPEG MISSING ENCODERS: $u"
+            } catch {
+              Write-Output "FFMPEG SOURCE FAILED: $u"
+            }
+          }
+          if (-not (Test-Path "app/resources/ffmpeg.exe")) { throw "no ffmpeg source available" }
 
       - name: Install frontend dependencies
         working-directory: app/frontend
