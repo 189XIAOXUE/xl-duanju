@@ -1,0 +1,23 @@
+# 逆向素材、上游安装包与本机工具链（不入版本库）
+_baseline/
+_tools/
+
+# 构建产物与本地二进制
+app/build/
+app/resources/ffmpeg.exe
+dist/*.zip
+*.exe
+*.msi
+*.appx
+*.log
+
+# 前端依赖与缓存
+app/frontend/node_modules/
+app/frontend/package.json.md5
+node_modules/
+
+# 系统/编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

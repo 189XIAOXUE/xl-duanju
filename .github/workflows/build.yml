@@ -1,0 +1,88 @@
+name: Build XL短剧 (Windows)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.0"
+          cache-dependency-path: app/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.2
+
+      - name: Fetch ffmpeg (full build)
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "ffmpeg.zip"
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-full.zip" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $env:RUNNER_TEMP -Force
+          $exe = Get-ChildItem -Path $env:RUNNER_TEMP -Filter "ffmpeg.exe" -Recurse | Select-Object -First 1
+          Copy-Item -Force $exe.FullName "app/resources/ffmpeg.exe"
+
+      - name: Install frontend dependencies
+        working-directory: app/frontend
+        run: npm ci
+
+      - name: Build desktop binary
+        working-directory: app
+        run: wails build -platform windows/amd64 -o "XL短剧.exe"
+
+      - name: Package distribution zip and manifest
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $Matches[1] } else { '1.0.1' }
+          $name = "XL" + [char]0x77ED + [char]0x5267
+          $dist = "dist"
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          Copy-Item -Force "app/resources/ffmpeg.exe" "app/build/bin/ffmpeg.exe"
+          $zipName = "$name-v$version-windows-amd64.zip"
+          $zip = Join-Path $dist $zipName
+          Compress-Archive -Path "app/build/bin/*" -DestinationPath $zip -CompressionLevel Optimal
+          $manifest = [ordered]@{
+            name = $name
+            version = $version
+            platform = "windows/amd64"
+            file = $zipName
+            sha256 = (Get-FileHash -Algorithm SHA256 -Path $zip).Hash.ToLower()
+            size = (Get-Item $zip).Length
+            ffmpeg = "bundled h264_nvenc / libx264 fallback"
+            playbackEngine = "custom streaming transcode (HEVC->H.264 fMP4, progressive) + upstream native"
+          }
+          $manifest | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 (Join-Path $dist "manifest.json")
+          "ZIP=$zip" >> $env:GITHUB_ENV
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XL短剧-windows-amd64
+          path: |
+            dist/*.zip
+            dist/manifest.json
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.zip
+            dist/manifest.json
+          generate_release_notes: true

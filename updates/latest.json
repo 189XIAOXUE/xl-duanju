@@ -1,0 +1,13 @@
+{
+  "name": "XL短剧",
+  "version": "1.0.1",
+  "platform": "windows/amd64",
+  "file": "XL短剧-v1.0.1-windows-amd64.zip",
+  "downloadUrl": "https://github.com/189XIAOXUE/xl-duanju/releases/download/v1.0.1/XL%E7%9F%AD%E5%89%A7-v1.0.1-windows-amd64.zip",
+  "releaseUrl": "https://github.com/189XIAOXUE/xl-duanju/releases/tag/v1.0.1",
+  "sha256": "1a57401bd2e92f263b3b5c82a262cf45e29fa074925893ba34a8fd9993775b99",
+  "size": 41576056,
+  "ffmpeg": "bundled h264_nvenc / libx264 fallback",
+  "playbackEngine": "custom streaming transcode (HEVC->H.264 fMP4, progressive) + upstream native",
+  "notes": "实时流式转码首帧 1.16s；自研/原生双引擎切换；沉浸式横屏；二次元 UI；自有更新源"
+}
