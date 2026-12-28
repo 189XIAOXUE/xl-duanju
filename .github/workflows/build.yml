@@ -58,7 +58,7 @@ jobs:
               $exe = Get-ChildItem -Path $extract -Filter "ffmpeg.exe" -Recurse | Select-Object -First 1
               if (-not $exe) { Write-Output "FFMPEG EXE NOT FOUND: $u"; continue }
               Copy-Item -Force $exe.FullName "app/resources/ffmpeg.exe"
-              $enc = & "app/resources/ffmpeg.exe" -hide_banner -encoders 2>&1
+              $enc = (& "app/resources/ffmpeg.exe" -hide_banner -encoders 2>&1 | Out-String)
               if ($enc -match "libx264" -and $enc -match "h264_nvenc") {
                 Write-Output "FFMPEG READY: $u"
                 $ready = $true
@@ -79,7 +79,7 @@ jobs:
             if ($cand) { Copy-Item -Force $cand "app/resources/ffmpeg.exe" }
           }
           if (-not (Test-Path "app/resources/ffmpeg.exe")) { throw "no ffmpeg source available" }
-          $enc = & "app/resources/ffmpeg.exe" -hide_banner -encoders 2>&1
+          $enc = (& "app/resources/ffmpeg.exe" -hide_banner -encoders 2>&1 | Out-String)
           if ($enc -notmatch "libx264" -or $enc -notmatch "h264_nvenc") {
             throw "ffmpeg missing required encoders (libx264 / h264_nvenc)"
           }
