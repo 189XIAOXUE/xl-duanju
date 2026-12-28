@@ -33,7 +33,7 @@ $readme = Get-ChildItem -Path $baseline -Filter "*.txt" -ErrorAction SilentlyCon
 if ($readme) { Copy-Item -Force $readme.FullName (Join-Path $bin $readme.Name) }
 
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
-$zipName = "$appName-v$Version-windows-amd64.zip"
+$zipName = "XL-Duanju-v$Version-windows-amd64.zip"
 $zip = Join-Path $dist $zipName
 if (Test-Path $zip) { Remove-Item -Force $zip }
 Compress-Archive -Path (Join-Path $bin "*") -DestinationPath $zip -CompressionLevel Optimal
