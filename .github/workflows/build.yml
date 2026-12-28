@@ -32,11 +32,14 @@ jobs:
       - name: Fetch ffmpeg (libx264 + h264_nvenc)
         shell: pwsh
         run: |
+          $ProgressPreference = 'SilentlyContinue'
           $zip = Join-Path $env:RUNNER_TEMP "ffmpeg.zip"
           $sources = @(
             "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
+            "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip",
             "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
           )
+          $ready = $false
           $i = 0
           foreach ($u in $sources) {
             $i++
@@ -44,21 +47,42 @@ jobs:
             try {
               if (Test-Path $zip) { Remove-Item -Force $zip }
               if (Test-Path $extract) { Remove-Item -Recurse -Force $extract }
-              Invoke-WebRequest -Uri $u -OutFile $zip -ErrorAction Stop
+              & curl.exe -fL --retry 2 --connect-timeout 20 --max-time 300 -o $zip $u
+              if ($LASTEXITCODE -ne 0 -or -not (Test-Path $zip) -or (Get-Item $zip).Length -lt 10000000) {
+                Write-Output "FFMPEG DOWNLOAD FAILED (curl=$LASTEXITCODE): $u"
+                continue
+              }
+              Write-Output "FFMPEG DOWNLOADED: $u ($((Get-Item $zip).Length) bytes)"
               Expand-Archive -Path $zip -DestinationPath $extract -Force
               $exe = Get-ChildItem -Path $extract -Filter "ffmpeg.exe" -Recurse | Select-Object -First 1
+              if (-not $exe) { Write-Output "FFMPEG EXE NOT FOUND: $u"; continue }
               Copy-Item -Force $exe.FullName "app/resources/ffmpeg.exe"
               $enc = & "app/resources/ffmpeg.exe" -hide_banner -encoders 2>&1
               if ($enc -match "libx264" -and $enc -match "h264_nvenc") {
                 Write-Output "FFMPEG READY: $u"
+                $ready = $true
                 break
               }
               Write-Output "FFMPEG MISSING ENCODERS: $u"
             } catch {
-              Write-Output "FFMPEG SOURCE FAILED: $u"
+              Write-Output "FFMPEG SOURCE FAILED: $u :: $($_.Exception.Message)"
             }
           }
+          if (-not $ready) {
+            Write-Output "FFMPEG FALLBACK: choco install"
+            choco install ffmpeg --no-progress -y
+            $cand = @(
+              "C:\ProgramData\chocolatey\bin\ffmpeg.exe",
+              "C:\tools\ffmpeg\bin\ffmpeg.exe"
+            ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+            if ($cand) { Copy-Item -Force $cand "app/resources/ffmpeg.exe" }
+          }
           if (-not (Test-Path "app/resources/ffmpeg.exe")) { throw "no ffmpeg source available" }
+          $enc = & "app/resources/ffmpeg.exe" -hide_banner -encoders 2>&1
+          if ($enc -notmatch "libx264" -or $enc -notmatch "h264_nvenc") {
+            throw "ffmpeg missing required encoders (libx264 / h264_nvenc)"
+          }
+          Write-Output "FFMPEG VERIFIED: $((Get-Item 'app/resources/ffmpeg.exe').Length) bytes"
 
       - name: Install frontend dependencies
         working-directory: app/frontend
@@ -76,7 +100,7 @@ jobs:
           $dist = "dist"
           New-Item -ItemType Directory -Force -Path $dist | Out-Null
           Copy-Item -Force "app/resources/ffmpeg.exe" "app/build/bin/ffmpeg.exe"
-          $zipName = "$name-v$version-windows-amd64.zip"
+          $zipName = "XL-Duanju-v$version-windows-amd64.zip"
           $zip = Join-Path $dist $zipName
           Compress-Archive -Path "app/build/bin/*" -DestinationPath $zip -CompressionLevel Optimal
           $manifest = [ordered]@{
